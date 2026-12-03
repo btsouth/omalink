@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.3 - 2026-12-02
+
+- Say when the phone hid a text. Android 15 and newer hide texts that contain
+  one-time codes from KDE Connect, so the code never reaches the computer. OmaLink
+  shows "Text hidden by your phone" for those instead of a blank message.
+- Show the code popup for texts from short-code senders such as 98626. The sender's
+  number looked like a second code, so no popup appeared.
+- Keep a promo title from turning an ordinary text into a code popup.
+- List texts the phone shows before history syncs above older unread threads.
+
 ## 0.5.2 - 2026-10-08
 
 - Colors work again on Qt 6.12. QtQuick now ships its own `Color` type, which hid the
