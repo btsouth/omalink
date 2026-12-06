@@ -281,6 +281,14 @@ backend_version() {
   fi
 }
 
+backends_json() {
+  local raw
+  raw="$(strict_metadata kdeconnect-cli --list-backends 2>/dev/null || true)"
+  jq -cn --arg raw "$raw" '
+    [ ($raw / "\n")[] | select(test("^[^|]+\\|[^|]+\\|(enabled|disabled)$"))
+      | split("|") | {name: .[0], id: .[1], enabled: (.[2] == "enabled")} ]'
+}
+
 backend_owner() {
   strict_metadata busctl --user --json=short call -- org.freedesktop.DBus \
     /org/freedesktop/DBus org.freedesktop.DBus GetNameOwner s org.kde.kdeconnect \
@@ -366,18 +374,18 @@ status_failure() {
   esac
   jq -cn --arg code "$code" --argjson installed "$installed" --arg version "$version" --arg reason "$reason" \
     '{schemaVersion:1,ok:false,installed:$installed,devices:[],observedAt:0,discoveryTruncated:false,
-      backend:{name:"kdeconnect",available:false,version:(if $version == "" then null else $version end),versionSource:"kdeconnect-cli"},
+      backend:{name:"kdeconnect",available:false,version:(if $version == "" then null else $version end),versionSource:"kdeconnect-cli",backends:null},
       statusText:$reason,failureReason:$code}'
 }
 
 status() {
   local diagnostics="${1:-false}" version owner end_owner raw id name device_path paired reachable type
-  local charge charging network_strength network_type notification_state media capabilities count=0 truncated=false
+  local charge charging network_strength network_type notification_state media capabilities backends count=0 truncated=false
   local -a devices=()
   local -A seen_devices=()
   if ! command -v kdeconnect-cli >/dev/null 2>&1; then
     jq -cn '{schemaVersion:1,ok:true,installed:false,devices:[],observedAt:0,discoveryTruncated:false,
-      backend:{name:"kdeconnect",available:false,version:null,versionSource:"kdeconnect-cli"},statusText:"KDE Connect is not installed"}'
+      backend:{name:"kdeconnect",available:false,version:null,versionSource:"kdeconnect-cli",backends:null},statusText:"KDE Connect is not installed"}'
     return
   fi
   version="$(backend_version)"
@@ -443,10 +451,11 @@ status() {
   fi
   local observed_at
   observed_at="$(date +%s%3N)"
+  backends="$(backends_json)"
   printf '%s\n' "${devices[@]}" | jq -sc --arg version "$version" --argjson observedAt "$observed_at" \
-    --argjson truncated "$truncated" --argjson diagnostics "$diagnostics" '
+    --argjson truncated "$truncated" --argjson diagnostics "$diagnostics" --argjson backends "$backends" '
     . as $devices | {schemaVersion:1,ok:true,installed:true,observedAt:$observedAt,discoveryTruncated:$truncated,
-      backend:{name:"kdeconnect",available:true,version:(if $version == "" then null else $version end),versionSource:"kdeconnect-cli"},
+      backend:{name:"kdeconnect",available:true,version:(if $version == "" then null else $version end),versionSource:"kdeconnect-cli",backends:$backends},
       devices:(if $diagnostics then to_entries | map({label:("device-" + ((.key + 1)|tostring)),
         type:.value.type,paired:.value.paired,reachable:.value.reachable,connectionState:.value.connectionState,capabilities:.value.capabilities})
         else . end),statusText:(if length == 0 then "No devices found" else "Device status refreshed" end)}'
