@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Report enabled KDE Connect backends (for example LAN) in diagnostics, so a
+  disabled LAN backend no longer looks like the phone is simply missing.
+- Document Hyprland setup fixes: enabling the LAN backend, installing sshfs
+  for browsing, the presenter window rule, and the RemoteDesktop portal
+  bridge needed for remote input.
+
 ## 0.5.3 - 2026-12-02
 
 - Say when the phone hid a text. Android 15 and newer hide texts that contain
