@@ -86,6 +86,18 @@ function validBackend(value) {
     && value.versionSource === "kdeconnect-cli" && (value.version === null
       || (typeof value.version === "string" && /^[0-9]{1,4}\.[0-9]{1,4}(\.[0-9]{1,6})?([-+][A-Za-z0-9][A-Za-z0-9._+-]{0,31})?$/.test(value.version)))
 }
+function safeBackends(value) {
+  if (!Array.isArray(value) || value.length > 8) return null
+  var backends = []
+  for (var i = 0; i < value.length; i++) {
+    var item = value[i]
+    if (!item || typeof item.name !== "string" || !/^[A-Za-z0-9 ()._-]{1,40}$/.test(item.name)
+        || typeof item.id !== "string" || !/^[a-z0-9_-]{1,32}$/.test(item.id)
+        || typeof item.enabled !== "boolean") return null
+    backends.push({name:item.name, id:item.id, enabled:item.enabled})
+  }
+  return backends
+}
 function connectionState(device) {
   if (device.paired === false) return "unpaired"
   if (device.reachable === false) return "offline"
@@ -163,7 +175,8 @@ function parseDiagnostics(raw) {
     return {schemaVersion:1, ok:parsed.ok, failureReason:failureReason, installed:parsed.installed, observedAt:parsed.observedAt,
       discoveryTruncated:parsed.discoveryTruncated,
       backend:{name:"kdeconnect",available:parsed.backend.available,
-        version:parsed.backend.version,versionSource:"kdeconnect-cli"}, devices:devices}
+        version:parsed.backend.version,versionSource:"kdeconnect-cli",
+        backends:safeBackends(parsed.backend.backends)}, devices:devices}
   } catch (error) { return null }
 }
 

@@ -18,6 +18,9 @@ root = Path(os.environ['CAP_TEST_ROOT'])
 mode = os.environ.get('CAP_MODE', '')
 if '--version' in sys.argv:
     print('kdeconnect-cli 26.08.1' if mode != 'bad-version' else 'kdeconnect-cli 26.08.1\\nPRIVATE-NAME')
+elif '--list-backends' in sys.argv:
+    print('Bluetooth (beta)|bluetooth|disabled')
+    print('LAN|lan|enabled')
 elif '--send-sms' in sys.argv:
     with (root / 'sent').open('a') as stream: stream.write('sms\\n')
 else: sys.exit(1)
@@ -86,6 +89,7 @@ else: sys.exit(1)
     assert report.returncode == 0, report.stderr
     data = json.loads(report.stdout)
     assert data['backend']['version'] == '26.08.1'
+    assert data['backend']['backends'] == [{'name': 'Bluetooth (beta)', 'id': 'bluetooth', 'enabled': False}, {'name': 'LAN', 'id': 'lan', 'enabled': True}]
     assert data['observedAt'] > 0
     assert data['devices'][0]['capabilities']['messaging']['state'] == 'available'
     assert data['devices'][0]['capabilities']['messaging']['permission'] == 'unknown'

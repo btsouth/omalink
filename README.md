@@ -63,6 +63,7 @@ experimental and has not passed physical iPhone acceptance. See the
 - Omarchy 4.0 or newer
 - An Android phone with [KDE Connect](https://kdeconnect.kde.org/) installed
 - `kdeconnect`, `jq`, and `python-dbus` on the Omarchy computer
+- `sshfs` for **Browse this device** file access
 - `wl-clipboard` for copying authentication codes
 - The standard Omarchy tools from `bash`, `coreutils`, `util-linux`, `systemd`,
   `dbus`, `libnotify`, `xdg-utils`, `findutils`, `gawk`, `grep`, and `sed`
@@ -83,7 +84,7 @@ omarchy plugin add https://github.com/btsouth/omalink.git --enable
 Install any missing dependencies:
 
 ```sh
-omarchy pkg add kdeconnect jq python-dbus
+omarchy pkg add kdeconnect jq python-dbus sshfs
 ```
 
 Open OmaLink from the bar, choose **Open pairing**, and approve the computer in
@@ -143,8 +144,9 @@ The [upstream iOS limitations](https://github.com/KDE/kdeconnect-ios/blob/master
 explain its background behavior. BlueFerry sending and Mac messaging integration
 remain planned work.
 
-**Diagnostics** shows a selectable report with backend version,
-pairing/reachability and plugin state. It excludes phone names and IDs, addresses,
+**Diagnostics** shows a selectable report with backend version and enabled
+backends (for example the LAN backend), pairing/reachability and plugin state.
+It excludes phone names and IDs, addresses,
 contacts, message bodies, notification text, media titles, file paths and tokens.
 To save the same bounded report from a checkout:
 
@@ -154,6 +156,43 @@ bin/omalink diagnostics > omalink-diagnostics.json
 
 Diagnostics inspect metadata only. Missing phone permissions remain unknown;
 they are not inferred from absent data. Reports do not contain KDE Connect logs.
+
+### Hyprland troubleshooting
+
+- **No devices found although the phone can ping the computer.** Ping uses
+  ICMP; KDE Connect discovery uses UDP/TCP 1716 on the LAN. Check
+  `kdeconnect-cli --list-backends` — the LAN backend must be enabled:
+
+  ```sh
+  kdeconnect-cli --enable-backend lan
+  ```
+
+- **Browse this device fails or opens an empty cache folder.** Browsing mounts
+  the phone with `sshfs`, so install it (`omarchy pkg add sshfs`). The mounted
+  filesystem is at `/run/user/1000/<deviceId>` (`kdeconnect-cli -d <deviceId>
+  --get-mount-point`). The KDE Connect app passes a `kdeconnect://` URL to the
+  file manager, which only KIO-aware managers (Dolphin) understand; with other
+  managers, open the mountpoint path directly instead.
+- **Remote input (phone touchpad/gyro) does not move the cursor.** KDE Connect
+  uses the `org.freedesktop.portal.RemoteDesktop` portal on Wayland, which
+  `xdg-desktop-portal-hyprland` does not implement yet; the journal shows
+  `RemoteDesktop portal not authenticated` and `No such interface
+  "org.freedesktop.portal.RemoteDesktop"`. A user-level bridge such as
+  [hypr-kdeconnect-fix](https://github.com/gfhdhytghd/hypr-kdeconnect-fix) fills
+  the gap: route only RemoteDesktop to it in
+  `~/.config/xdg-desktop-portal/hyprland-portals.conf`
+  (`org.freedesktop.impl.portal.RemoteDesktop=hypr-kdeconnect`), then restart
+  `xdg-desktop-portal` and KDE Connect.
+- **Presenter pointer hides apps and the bar.** The presenter dot is a
+  fullscreen window; on Hyprland that takes over the workspace view. Keep it a
+  pinned floating overlay instead by adding this rule to
+  `~/.config/hypr/hyprland.lua` and reloading Hyprland:
+
+  ```lua
+  o.window({ class = "^org\\.kde\\.kdeconnect\\.daemon$", title = "^KDE Connect Daemon$" },
+    { float = true, pin = true, suppress_event = "fullscreen", no_focus = true,
+      size = "monitor_w monitor_h", no_blur = true, no_anim = true, decorate = false })
+  ```
 
 ## Remove
 
