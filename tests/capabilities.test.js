@@ -42,6 +42,8 @@ const backends=[{name:'Bluetooth (beta)',id:'bluetooth',enabled:false},{name:'LA
 assert.deepEqual(model.parseDiagnostics(JSON.stringify({...diagnostic,backend:{...status.backend,backends}})).backend.backends,backends)
 assert.equal(model.parseDiagnostics(JSON.stringify({...diagnostic,backend:{...status.backend,backends:[{name:'PRIVATE /home/x',id:'lan',enabled:true}]}})).backend.backends,null)
 assert.equal(safe.backend.backends,null)
+const olderBackends=[{name:'LAN',id:'LanLinkProvider',enabled:false}]
+assert.deepEqual(model.parseDiagnostics(JSON.stringify({...diagnostic,backend:{...status.backend,backends:olderBackends}})).backend.backends,olderBackends)
 assert.equal(model.parseDiagnostics(JSON.stringify({...diagnostic,devices:[{...rawDevice,label:'PRIVATE'}]})),null)
 assert.equal(model.parseDiagnostics(JSON.stringify({...diagnostic,backend:{...status.backend,version:'26.08.1 PRIVATE'}})),null)
 assert.equal(model.parseDiagnostics(' '.repeat(65537)),null)

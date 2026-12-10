@@ -92,7 +92,7 @@ function safeBackends(value) {
   for (var i = 0; i < value.length; i++) {
     var item = value[i]
     if (!item || typeof item.name !== "string" || !/^[A-Za-z0-9 ()._-]{1,40}$/.test(item.name)
-        || typeof item.id !== "string" || !/^[a-z0-9_-]{1,32}$/.test(item.id)
+        || typeof item.id !== "string" || !/^[A-Za-z0-9_-]{1,32}$/.test(item.id)
         || typeof item.enabled !== "boolean") return null
     backends.push({name:item.name, id:item.id, enabled:item.enabled})
   }
